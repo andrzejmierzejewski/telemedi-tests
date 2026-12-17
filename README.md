@@ -5,9 +5,11 @@ Testy ścieżki umawiania konsultacji z receptą na `testyautomatyczne.telemedi.
 ## Uruchomienie
 
 ```bash
-git clone https://github.com/andrzejmierzejewski/telemedi-tests.git && cd telemedi-tests
+git clone https://github.com/andrzejmierzejewski/telemedi-tests.git
+cd telemedi-tests
 cp .env.example .env      # Windows cmd: copy .env.example .env
-                          # wpisz login i hasło konta wspólnego (jedyne miejsce z danymi konta)
+                          # otwórz .env i wpisz TELEMEDI_LOGIN oraz TELEMEDI_PASSWORD
+                          # konta wspólnego (jedyne miejsce z danymi konta)
 npm install               # instaluje zależności i przeglądarkę Chromium
 npm test                  # uruchamia wszystkie testy (1 test @known-bug failuje celowo)
 ```
