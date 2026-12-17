@@ -5,7 +5,7 @@ Testy ścieżki umawiania konsultacji z receptą na `testyautomatyczne.telemedi.
 ## Uruchomienie
 
 ```bash
-git clone <adres-repo> && cd telemedi-tests
+git clone https://github.com/andrzejmierzejewski/telemedi-tests.git && cd telemedi-tests
 cp .env.example .env      # Windows cmd: copy .env.example .env
                           # wpisz login i hasło konta wspólnego (jedyne miejsce z danymi konta)
 npm install               # instaluje zależności i przeglądarkę Chromium
@@ -18,7 +18,6 @@ Raport HTML: `npm run report`. Node.js 20+.
 
 1. **Ścieżka umówienia konsultacji**: logowanie, Umów się, Recepta, Chlamydia, Macromax, zgody, przejście do tpay (tam test się kończy, płatności nie testujemy), powrót na stronę główną, anulowanie konsultacji.
 2. **Zgody (dodatkowe testy)**: bez którejkolwiek z 3 zgód rezerwacja jest blokowana (komunikat "Pole jest wymagane", brak żądania POST tworzącego konsultację). "Zaznacz wszystkie" zaznacza wszystkie zgody.
-
 3. **Test regresyjny `@known-bug` (ma prawo failować)**: nieistniejący kod rabatowy w „Wizycie zdalnej" powinien dać komunikat, że kod jest błędny lub nie istnieje, a dziś pokazuje ogólne „Coś poszło nie tak, spróbuj ponownie później." (API zwraca 400 z „The code ... does not exist."). **Dziś świeci na czerwono, po poprawce przejdzie na zielono.** `npm run test:stable` uruchamia wszystko poza testami `@known-bug` (np. dla CI). Nie tworzy rezerwacji.
 
 ## Środowisko współdzielone
