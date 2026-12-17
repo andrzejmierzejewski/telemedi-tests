@@ -285,3 +285,51 @@ test.describe('consents are mandatory', () => {
     await expect(errors).toHaveCount(0);
   });
 });
+
+// ---------------------------------------------------------------- regression (known bug)
+
+test.describe('regression', () => {
+  const INVALID_CODE = 'TEST123';
+
+  test('@known-bug Wizyta zdalna: nonexistent discount code shows a generic error instead of "code does not exist"', async ({ page }) => {
+    // Known bug: the API answers 400 {"success": false, "message": "The code TEST123 does not exist."}
+    // (English text, no error code), but the UI shows the generic
+    // "Coś poszło nie tak, spróbuj ponownie później." instead of telling the user the code is wrong.
+    // Red today, green after the fix: remove test.fail() then.
+    test.fail(true, 'Known bug: invalid discount code shows a generic error instead of a code-specific message.');
+
+    // Safety net: this test must never create a consultation on the shared account.
+    // It stops on the summary page and never clicks "Opłać"; any booking request is blocked anyway.
+    await page.route('**/api/v2/consultations', (route) =>
+      route.request().method() === 'POST' ? route.abort() : route.continue(),
+    );
+
+    await page.getByRole('button', { name: /Umów się$/ }).click();
+    await page.getByText('Wizyta zdalna', { exact: true }).click();
+    await expect(page).toHaveURL(/make-consultation/);
+
+    // "Jutro" always has slots; today's list can be empty late in the evening.
+    await page.getByText('Jutro', { exact: true }).click();
+    await page.getByText(/^Umów za \d+([,.]\d{2})? PLN$/).first().click();
+
+    await page.getByText('Dodaj kod rabatowy', { exact: true }).click();
+    await page.getByLabel('Podaj kod').or(page.locator('.fk-voucher-wrapper input')).first().fill(INVALID_CODE);
+
+    const voucherResponse = page.waitForResponse(
+      (r) => r.url().includes('/api/v2/assign-voucher') && r.request().method() === 'POST',
+    );
+    await page.getByRole('button', { name: 'Zrealizuj' }).click();
+    const response = await voucherResponse;
+
+    // The backend already reports the problem correctly.
+    expect(response.status(), 'POST /api/v2/assign-voucher').toBe(400);
+    expect((await response.json()).message).toContain('does not exist');
+
+    // The bug: the UI should say the code is wrong or does not exist, not show the generic failure.
+    // Accepts any wording of the fix, including the app's existing "Błędny kod rabatowy. Wpisz poprawny".
+    await expect(page.getByText(/(błędny|nieprawidłowy|niepoprawny) kod|kod.*(nie istnieje|błędny|nieprawidłow|niepoprawn)/i)).toBeVisible({
+      timeout: 5_000,
+    });
+    await expect(page.getByText('Coś poszło nie tak')).toHaveCount(0);
+  });
+});

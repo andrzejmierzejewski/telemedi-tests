@@ -19,6 +19,8 @@ Raport HTML: `npm run report`. Node.js 20+.
 1. **Ścieżka umówienia konsultacji**: logowanie, Umów się, Recepta, Chlamydia, Macromax, zgody, przejście do tpay (tam test się kończy, płatności nie testujemy), powrót na stronę główną, anulowanie konsultacji.
 2. **Zgody (dodatkowe testy)**: bez którejkolwiek z 3 zgód rezerwacja jest blokowana (komunikat "Pole jest wymagane", brak żądania POST tworzącego konsultację). "Zaznacz wszystkie" zaznacza wszystkie zgody.
 
+3. **Test regresyjny `@known-bug` (ma prawo failować)**: nieistniejący kod rabatowy w „Wizycie zdalnej" powinien dać komunikat, że kod jest błędny lub nie istnieje, a dziś pokazuje ogólne „Coś poszło nie tak, spróbuj ponownie później." (API zwraca 400 z „The code ... does not exist."). Oznaczony `test.fail()`, więc dziś jest zielony jako oczekiwany błąd. Po poprawce zgłosi się jako „unexpectedly passed": wtedy usuń `test.fail()`. Nie tworzy rezerwacji.
+
 ## Środowisko współdzielone
 
 - Test rozpoznaje **własną** konsultację po `id` z odpowiedzi `POST /api/v2/consultations`, sprawdza ją na liście nadchodzących konsultacji i nigdy nie anuluje cudzych (żądanie anulowania innej konsultacji jest blokowane).
