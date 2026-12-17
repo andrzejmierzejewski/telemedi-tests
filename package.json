@@ -6,6 +6,7 @@
   "scripts": {
     "postinstall": "playwright install chromium",
     "test": "playwright test",
+    "test:stable": "playwright test --grep-invert @known-bug",
     "test:headed": "playwright test --headed",
     "report": "playwright show-report"
   },

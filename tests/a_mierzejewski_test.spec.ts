@@ -295,8 +295,8 @@ test.describe('regression', () => {
     // Known bug: the API answers 400 {"success": false, "message": "The code TEST123 does not exist."}
     // (English text, no error code), but the UI shows the generic
     // "Coś poszło nie tak, spróbuj ponownie później." instead of telling the user the code is wrong.
-    // Red today, green after the fix: remove test.fail() then.
-    test.fail(true, 'Known bug: invalid discount code shows a generic error instead of a code-specific message.');
+    // Deliberately NOT wrapped in test.fail(): it is red today and turns green after the fix.
+    // Marked with @known-bug in the title; `npm run test:stable` skips it (see README).
 
     // Safety net: this test must never create a consultation on the shared account.
     // It stops on the summary page and never clicks "Opłać"; any booking request is blocked anyway.
