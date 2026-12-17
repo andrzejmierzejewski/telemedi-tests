@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page, type Route } from '@playwright/test';
-
+ 
 /**
  * Telemedi - prescription consultation booking (recruitment task, Task 1).
  *
@@ -9,22 +9,22 @@ import { test, expect, type Locator, type Page, type Route } from '@playwright/t
  *  - we clean up in afterEach, also when a test fails halfway,
  *  - we never touch the payment operator page beyond checking that we were redirected there.
  */
-
+ 
 const LOGIN = process.env.TELEMEDI_LOGIN;
 const PASSWORD = process.env.TELEMEDI_PASSWORD;
-
+ 
 // Matches the booking endpoint regardless of host (path only).
 const CONSULTATIONS_PATH = /\/api\/v2\/consultations\/?$/;
 const MAX_CANCEL_ATTEMPTS = 15;
-
+ 
 const CONSENTS = [
   { name: 'phone/chat contact', label: /kontaktować telefonicznie lub na czacie/ },
   { name: 'no guarantee of prescription', label: /nie gwarantuje otrzymania wnioskowanej recepty/ },
   { name: 'obligation to join the chat', label: /do wejścia w konsultację czat z lekarzem/ },
 ] as const;
-
+ 
 // ---------------------------------------------------------------- helpers
-
+ 
 async function login(page: Page): Promise<void> {
   if (!LOGIN || !PASSWORD) {
     throw new Error('Missing TELEMEDI_LOGIN / TELEMEDI_PASSWORD. Copy .env.example to .env and fill it in.');
@@ -38,7 +38,7 @@ async function login(page: Page): Promise<void> {
   // Cookie banner sits at the bottom of the page and can cover buttons.
   await page.getByRole('button', { name: 'Akceptuję', exact: true }).click({ timeout: 3_000 }).catch(() => undefined);
 }
-
+ 
 /** From the main page to the consent screen of Chlamydia -> Macromax. */
 async function openMacromaxConsultation(page: Page): Promise<void> {
   // The button's accessible name starts with an icon-font glyph, so `exact: true` would not match.
@@ -58,7 +58,7 @@ async function openMacromaxConsultation(page: Page): Promise<void> {
   await formDataLoaded;
   await expect(page.getByText('Twoja konsultacja z e-receptą')).toBeVisible();
 }
-
+ 
 /**
  * The real <input type="checkbox"> is visually hidden (custom styled), so Playwright's check()
  * refuses it as "not visible". Each input has a <label for="<id>"> with the consent text,
@@ -72,7 +72,7 @@ async function setChecked(checkbox: Locator, checked = true): Promise<void> {
   }
   await expect(checkbox).toBeChecked({ checked });
 }
-
+ 
 function consentBoxes(page: Page) {
   return {
     selectAll: page.getByRole('checkbox', { name: 'Zaznacz wszystkie' }),
@@ -82,7 +82,7 @@ function consentBoxes(page: Page) {
     errors: page.getByText('Pole jest wymagane'),
   };
 }
-
+ 
 /** The request the main page makes to list upcoming consultations (used to find OUR one by id). */
 function waitForPlannedList(page: Page) {
   return page.waitForResponse(
@@ -96,7 +96,7 @@ function waitForPlannedList(page: Page) {
       r.ok(),
   );
 }
-
+ 
 /**
  * Cancels OUR consultation through the UI (Anuluj -> "Tak, odwołuję").
  * The page may also show other candidates' unpaid consultations, so for every candidate card
@@ -105,13 +105,13 @@ function waitForPlannedList(page: Page) {
  */
 async function cancelOwnConsultation(page: Page, consultationId: string): Promise<boolean> {
   const ownId = consultationId.toLowerCase();
-
+ 
   for (let attempt = 0; attempt < MAX_CANCEL_ATTEMPTS; attempt++) {
     await page.goto('/pl');
     const cancelButtons = page.getByRole('button', { name: /Anuluj$/ });
     await cancelButtons.first().waitFor({ state: 'visible', timeout: 10_000 }).catch(() => undefined);
     if (attempt >= (await cancelButtons.count())) return false;
-
+ 
     // Strict guard, active only while this one cancel attempt is in flight: every non-GET API
     // request that does not carry OUR consultation id (in the URL or the body) is aborted.
     // This way we can never cancel another candidate's consultation, whatever the shape of
@@ -126,7 +126,7 @@ async function cancelOwnConsultation(page: Page, consultationId: string): Promis
       }
       return route.continue();
     };
-
+ 
     await page.route('**/api/**', guard);
     try {
       const cancelResponse = page
@@ -138,10 +138,10 @@ async function cancelOwnConsultation(page: Page, consultationId: string): Promis
           { timeout: 10_000 },
         )
         .catch(() => null);
-
+ 
       await cancelButtons.nth(attempt).click();
       await page.getByRole('button', { name: 'Tak, odwołuję' }).click();
-
+ 
       const response = await cancelResponse;
       // Success = our own cancel request went through. Aborted foreign requests are expected here.
       if (response?.ok()) return true;
@@ -151,16 +151,16 @@ async function cancelOwnConsultation(page: Page, consultationId: string): Promis
   }
   return false;
 }
-
+ 
 // ---------------------------------------------------------------- per-test state
-
+ 
 let createdIds: string[] = [];
 const cancelledIds = new Set<string>();
-
+ 
 test.beforeEach(async ({ page }) => {
   createdIds = [];
   cancelledIds.clear();
-
+ 
   // Remember every consultation created by this test, so cleanup works even if the test fails.
   page.on('response', async (response) => {
     if (
@@ -176,10 +176,10 @@ test.beforeEach(async ({ page }) => {
       }
     }
   });
-
+ 
   await login(page);
 });
-
+ 
 test.afterEach(async ({ page }) => {
   for (const id of createdIds) {
     if (cancelledIds.has(id)) continue;
@@ -187,43 +187,43 @@ test.afterEach(async ({ page }) => {
     if (!ok) console.warn(`[cleanup] Could not cancel consultation ${id}. Please cancel it manually.`);
   }
 });
-
+ 
 // ---------------------------------------------------------------- tests
-
+ 
 test('prescription consultation (Chlamydia, Macromax): booking, tpay handoff, cancel', async ({ page }) => {
   await test.step('Open the Macromax consultation form', async () => {
     await openMacromaxConsultation(page);
     await expect(page.getByText(/Do zapłaty \(konsultacja receptowa\):.*59\.00 PLN/)).toBeVisible();
   });
-
+ 
   const { selectAll, items, submit } = consentBoxes(page);
   let consultationId = '';
-
+ 
   await test.step('Accept all consents and book for 59.00 PLN', async () => {
     await setChecked(selectAll);
     for (const item of items) await expect(item).toBeChecked();
-
+ 
     const bookingResponse = page.waitForResponse(
       (response) => response.request().method() === 'POST' && CONSULTATIONS_PATH.test(new URL(response.url()).pathname),
     );
     await submit.click();
-
+ 
     const response = await bookingResponse;
     expect(response.status(), 'POST /api/v2/consultations').toBe(201);
     const body = await response.json();
     consultationId = body.id;
-
+ 
     expect(consultationId).toBeTruthy();
     expect(body.status).toBe('consultation.status.reserved');
     expect(body.is_payed).toBe(false);
     expect(Number(body.cost)).toBe(59);
     expect(body.specialization.name).toBe('Lekarz ogólny - konsultacja z receptą');
   });
-
+ 
   await test.step('We are handed over to the payment operator (tpay) and stop there', async () => {
     await expect(page).toHaveURL(/^https:\/\/secure\.tpay\.com\//, { timeout: 60_000 });
   });
-
+ 
   await test.step('Go back to the main page: our consultation is listed as unpaid', async () => {
     const planned = waitForPlannedList(page);
     await page.goto('/pl');
@@ -232,13 +232,13 @@ test('prescription consultation (Chlamydia, Macromax): booking, tpay handoff, ca
     await expect(page.getByText('Nieopłacona', { exact: true }).first()).toBeVisible();
     await expect(page.getByText('Macromax 500 mg 6 tabl.').first()).toBeVisible();
   });
-
+ 
   await test.step('Cancel our consultation (Anuluj -> Tak, odwołuję)', async () => {
     const cancelled = await cancelOwnConsultation(page, consultationId);
     expect(cancelled, `consultation ${consultationId} should be cancelled through the UI`).toBe(true);
     cancelledIds.add(consultationId);
   });
-
+ 
   await test.step('After reload, our consultation is no longer among the upcoming ones', async () => {
     const planned = waitForPlannedList(page);
     await page.goto('/pl');
@@ -247,7 +247,7 @@ test('prescription consultation (Chlamydia, Macromax): booking, tpay handoff, ca
     );
   });
 });
-
+ 
 test.describe('consents are mandatory', () => {
   for (const [index, missing] of CONSENTS.entries()) {
     test(`booking is blocked when consent "${missing.name}" is not confirmed`, async ({ page }) => {
@@ -257,74 +257,94 @@ test.describe('consents are mandatory', () => {
           bookingRequests.push(request.url());
         }
       });
-
+ 
       await openMacromaxConsultation(page);
       const { items, submit, errors } = consentBoxes(page);
-
+ 
       // Confirm every consent except the one under test.
       for (const [i, item] of items.entries()) {
         if (i !== index) await setChecked(item);
       }
       await expect(items[index]).not.toBeChecked();
-
+ 
       await submit.click();
-
+ 
       await expect(errors).toHaveCount(1);
       await expect(errors).toBeVisible();
       await expect(page).toHaveURL(/make-prescription-consultation/);
       expect(bookingRequests, 'no consultation may be created without all consents').toHaveLength(0);
     });
   }
-
+ 
   test('"Zaznacz wszystkie" confirms all consents', async ({ page }) => {
     await openMacromaxConsultation(page);
     const { selectAll, items, errors } = consentBoxes(page);
-
+ 
     await setChecked(selectAll);
     for (const item of items) await expect(item).toBeChecked();
     await expect(errors).toHaveCount(0);
   });
 });
-
+ 
 // ---------------------------------------------------------------- regression (known bug)
-
+ 
 test.describe('regression', () => {
   const INVALID_CODE = 'TEST123';
-
+ 
   test('@known-bug Wizyta zdalna: nonexistent discount code shows a generic error instead of "code does not exist"', async ({ page }) => {
     // Known bug: the API answers 400 {"success": false, "message": "The code TEST123 does not exist."}
     // (English text, no error code), but the UI shows the generic
     // "Coś poszło nie tak, spróbuj ponownie później." instead of telling the user the code is wrong.
     // Deliberately NOT wrapped in test.fail(): it is red today and turns green after the fix.
     // Marked with @known-bug in the title; `npm run test:stable` skips it (see README).
-
+ 
     // Safety net: this test must never create a consultation on the shared account.
     // It stops on the summary page and never clicks "Opłać"; any booking request is blocked anyway.
     await page.route('**/api/v2/consultations', (route) =>
       route.request().method() === 'POST' ? route.abort() : route.continue(),
     );
-
+ 
+    // The widget keeps loading data after it appears (specializations, terms, check-price), and late
+    // responses overwrite earlier clicks (seen in traces: "Jutro" and the slot click were undone).
+    // So: wait for the initial price check, then retry each step until its visible effect is there.
+    const widgetReady = page.waitForResponse(
+      (r) => r.url().includes('/api/v2/consultations/check-price') && r.ok(),
+    );
     await page.getByRole('button', { name: /Umów się$/ }).click();
     await page.getByText('Wizyta zdalna', { exact: true }).click();
     await expect(page).toHaveURL(/make-consultation/);
+    await widgetReady;
 
     // "Jutro" always has slots; today's list can be empty late in the evening.
-    await page.getByText('Jutro', { exact: true }).click();
-    await page.getByText(/^Umów za \d+([,.]\d{2})? PLN$/).first().click();
+    // When selected, the button text changes to "Jutro, DD-MM-YYYY".
+    await expect(async () => {
+      await page.getByText(/^Jutro(, \d{2}-\d{2}-\d{4})?$/).click({ timeout: 5_000 });
+      await expect(page.getByText(/^Jutro, \d{2}-\d{2}-\d{4}$/)).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+
+    // The slot button is <p>Umów za</p><span>39,00 PLN</span>: its text content has no space
+    // ("Umów za39,00 PLN"), so match the button's accessible name instead.
+    const summary = page.getByText('Twoja planowana wizyta');
+    await expect(async () => {
+      if (!(await summary.isVisible())) {
+        await page.getByRole('button', { name: /^Umów za \d+([,.]\d{2})? PLN$/ }).first().click({ timeout: 5_000 });
+      }
+      await expect(summary).toBeVisible({ timeout: 3_000 });
+    }).toPass({ timeout: 30_000 });
 
     await page.getByText('Dodaj kod rabatowy', { exact: true }).click();
     await page.getByLabel('Podaj kod').or(page.locator('.fk-voucher-wrapper input')).first().fill(INVALID_CODE);
-
+ 
     const voucherResponse = page.waitForResponse(
       (r) => r.url().includes('/api/v2/assign-voucher') && r.request().method() === 'POST',
     );
     await page.getByRole('button', { name: 'Zrealizuj' }).click();
     const response = await voucherResponse;
-
+ 
     // The backend already reports the problem correctly.
     expect(response.status(), 'POST /api/v2/assign-voucher').toBe(400);
     expect((await response.json()).message).toContain('does not exist');
-
+ 
     // The bug: the UI should say the code is wrong or does not exist, not show the generic failure.
     // Accepts any wording of the fix, including the app's existing "Błędny kod rabatowy. Wpisz poprawny".
     await expect(page.getByText(/(błędny|nieprawidłowy|niepoprawny) kod|kod.*(nie istnieje|błędny|nieprawidłow|niepoprawn)/i)).toBeVisible({
